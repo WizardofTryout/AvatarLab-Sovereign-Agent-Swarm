@@ -40,7 +40,7 @@ graph TD
     TTS -- "8. Audio Output" --> Response
 
     %% Annotations
-    subgraph Sovereign Perimeter [Sovereign Enterprise Perimeter (Air-gapped Biometrics)]
+    subgraph Sovereign Perimeter ["Sovereign Enterprise Perimeter (Air-gapped Biometrics)"]
         STT
         TTS
         Agent1
