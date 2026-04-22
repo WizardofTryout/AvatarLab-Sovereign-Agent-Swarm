@@ -1,0 +1,75 @@
+name: avatarlab-sovereign-swarm
+
+services:
+  # -------------------------------------------------------------------------
+  # 1. Swarm Orchestrator
+  # Runs the Python LangGraph/Swarm logic, interacting with Anthropic API
+  # and internal MCP servers.
+  # -------------------------------------------------------------------------
+  swarm-orchestrator:
+    build: 
+      context: .
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /app
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY . .
+        CMD ["python", "src/swarm_orchestrator.py"]
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - MCP_SERVER_URL=http://enterprise-erp-mcp:8000
+      - STT_SERVICE_URL=http://local-stt-tts:8080/stt
+      - TTS_SERVICE_URL=http://local-stt-tts:8080/tts
+    depends_on:
+      - local-stt-tts
+      - enterprise-erp-mcp
+    networks:
+      - sovereign-net
+
+  # -------------------------------------------------------------------------
+  # 2. Local Biometric Processing (STT / TTS)
+  # Mock service representing heavy GPU nodes running Whisper/XTTS.
+  # Air-gapped from the internet.
+  # -------------------------------------------------------------------------
+  local-stt-tts:
+    image: python:3.12-slim
+    command: >
+      python -c "
+      from http.server import HTTPServer, BaseHTTPRequestHandler;
+      import json;
+      class MockHandler(BaseHTTPRequestHandler):
+          def do_POST(self):
+              self.send_response(200);
+              self.send_header('Content-type', 'application/json');
+              self.end_headers();
+              res = {'text': 'I need help resetting my ERP password.'} if '/stt' in self.path else {'audio_bytes': 'mock_audio_data'};
+              self.wfile.write(json.dumps(res).encode());
+      HTTPServer(('0.0.0.0', 8080), MockHandler).serve_forever()
+      "
+    expose:
+      - "8080"
+    networks:
+      - sovereign-net
+
+  # -------------------------------------------------------------------------
+  # 3. Enterprise ERP / Ticketing via MCP
+  # Exposes internal enterprise APIs securely to the Orchestrator via MCP.
+  # -------------------------------------------------------------------------
+  enterprise-erp-mcp:
+    image: python:3.12-slim
+    command: >
+      python -c "
+      import time;
+      print('Mock Enterprise MCP Server Started on port 8000');
+      while True: time.sleep(3600)
+      "
+    expose:
+      - "8000"
+    networks:
+      - sovereign-net
+
+networks:
+  sovereign-net:
+    driver: bridge
+    internal: false # In production, set to true to enforce air-gapping
