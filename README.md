@@ -55,6 +55,7 @@ graph TD
 3. **Omnichannel MCP Integration:** Enterprise APIs (ERP, CRM, Ticketing) are safely exposed to the swarm via the standardized Model Context Protocol.
 
 ---
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/WizardofTryout/AvatarLab-Sovereign-Agent-Swarm)
 
 ## 📂 Project Directory Structure
 
